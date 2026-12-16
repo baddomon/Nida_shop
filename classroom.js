@@ -208,19 +208,49 @@
       const q = S.qs[S.qi];
       ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">' + (S.rv ? '◀ ทบทวน' : '◀ กลับไปเรียน') + '</button>')}
         <div class="cl-bar"><div style="width:${S.qi / S.qs.length * 100}%"></div></div>
-        ${bunny(q.t.q + ' <button class="cl-btn pink" id="clAsk" style="min-height:44px;padding:4px 14px">🔊</button>')}
-        <div class="${S.rv ? 'cl-balloons' : 'cl-pick'}">${q.o.map((y, j) => `<button data-j="${j}" style="--c:${BALL[j % 6]};--d:${j * 0.35}s">${y.c}</button>`).join('')}</div></div>`;
+        ${bunny((S.rg === 'l' ? 'ฟังให้ดี แล้วแตะตัวที่ได้ยินนะคะ' : q.t.q) + ' <button class="cl-btn pink" id="clAsk" style="min-height:44px;padding:4px 14px">🔊</button>')}
+        <div class="${S.rv && S.rg === 'b' ? 'cl-balloons' : 'cl-pick'}">${q.o.map((y, j) => `<button data-j="${j}" style="--c:${BALL[j % 6]};--d:${j * 0.35}s">${y.c}</button>`).join('')}</div></div>`;
       on('#clBack', () => { if (S.rv) { S.view = 'rvmenu'; } else { S.view = 'learn'; S.i = 0; } render(); });
       on('#clAsk', askQ);
       ov.querySelectorAll('[data-j]').forEach(b => b.onclick = () => answer(b, q));
       askQ();
     } else if (S.view === 'rvmenu') {
+      const k = S.rvRoom && ROOMS[S.rvRoom] ? S.rvRoom : 'abc'; S.rvRoom = k;
+      const n = learned(k).length, d = n < 3 ? 'disabled' : '';
+      const G = [['b', '🎈', 'ลูกโป่ง'], ['l', '👂', 'ฟังแล้วเลือก'], ['m', '🧩', 'จับคู่รูป'], ['s', '🔍', 'เติมที่หายไป'], ['c', '🃏', 'จับคู่ไพ่'], ['t', '✍️', 'ลากตามรอย']];
       ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">🏠 กลับ</button>')}
-        ${bunny('อยากทบทวนห้องไหนคะ? ทบทวนได้จากบทที่เรียนจบแล้วนะคะ')}
-        ${Object.entries(ROOMS).map(([k, r]) => { const n = learned(k).length, d = n < 3 ? 'disabled' : '';
-          return `<div class="cl-card" style="flex:none"><b style="font-size:1.4rem">${r.ic} ${r.name}</b> · เรียนแล้ว ${n} ตัว<div class="cl-row" style="margin-top:8px"><button class="cl-btn org" data-g="b${k}" ${d}>🎈 ลูกโป่ง</button><button class="cl-btn pur" data-g="m${k}" ${d}>🧩 จับคู่</button></div>${d ? '<small>เรียนจบบทแรกก่อนนะคะ</small>' : ''}</div>`; }).join('')}</div>`;
+        ${bunny('อยากทบทวนห้องไหน เล่นเกมอะไรดีคะ?')}
+        <div class="cl-tabs">${Object.entries(ROOMS).map(([x, r]) => `<button class="${x === k ? 'on' : ''}" data-t="${x}">${r.ic} ${r.name}</button>`).join('')}</div>
+        ${d ? '<div class="cl-hint">เรียนจบบทแรกของห้องนี้ก่อน แล้วเกมจะเปิดนะคะ (เรียนแล้ว ' + n + ' ตัว)</div>' : ''}
+        <div class="cl-games">${G.map(([g, ic, nm]) => `<button class="cl-game" data-g="${g}" ${d}><span>${ic}</span>${nm}</button>`).join('')}</div></div>`;
       on('#clBack', () => { S.view = 'home'; render(); });
-      ov.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; (g[0] === 'b' ? startReview : startMatch)(g.slice(1)); });
+      ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.rvRoom = b.dataset.t; render(); });
+      ov.querySelectorAll('[data-g]').forEach(b => b.onclick = () => GAMES[b.dataset.g](k));
+    } else if (S.view === 'seq') {
+      const q = S.sq[S.qi];
+      ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">◀ ทบทวน</button>')}
+        <div class="cl-bar"><div style="width:${S.qi / S.sq.length * 100}%"></div></div>
+        ${bunny('ตัวไหนหายไปคะ? เติมให้ครบนะคะ')}
+        <div class="cl-card"><div class="cl-seq">${q.win.map(x => x === q.t ? '<span class="q">?</span>' : '<span>' + x.c + '</span>').join('')}</div></div>
+        <div class="cl-pick">${q.o.map((y, j) => `<button data-j="${j}">${y.c}</button>`).join('')}</div></div>`;
+      on('#clBack', () => { S.view = 'rvmenu'; render(); });
+      ov.querySelectorAll('[data-j]').forEach(b => b.onclick = () => seqTap(b, q));
+    } else if (S.view === 'mem') {
+      const m = S.mm;
+      ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">◀ ทบทวน</button>')}
+        <div class="cl-bar"><div style="width:${(S.mb * 3 + m.got) / 7 * 100}%"></div></div>
+        ${bunny('เปิดไพ่ทีละใบ หาตัวอักษรกับรูปที่คู่กันนะคะ')}
+        <div class="cl-mem c${m.n === 3 ? 3 : 4}">${m.cards.map((c, i) => `<button data-i="${i}" data-c="${c.c}">🐰</button>`).join('')}</div></div>`;
+      on('#clBack', () => { S.view = 'rvmenu'; render(); });
+      ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => memTap(+b.dataset.i)); paintMem();
+    } else if (S.view === 'trace') {
+      ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">◀ ทบทวน</button>')}
+        <div class="cl-bar"><div style="width:${S.qi / S.tq.length * 100}%"></div></div>
+        ${bunny('ลากนิ้วตามตัวอักษรให้เต็มนะคะ')}
+        <div class="cl-card" style="padding:6px"><canvas id="clCv"></canvas></div>
+        <div class="cl-row"><button class="cl-btn org" id="clClr">🧽 ลบใหม่</button><button class="cl-btn soft" id="clSkip">ข้าม ▶</button></div></div>`;
+      on('#clBack', () => { S.view = 'rvmenu'; render(); });
+      on('#clSkip', () => nextTrace()); initTrace();
     } else if (S.view === 'book') {
       const tot = Object.keys(ROOMS).reduce((a, k) => a + prog[k].length, 0);
       ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">🏠 กลับ</button>')}
@@ -250,9 +280,9 @@
       const next = !S.fm && !S.rv && S.li + 1 < lessonsOf(S.room).length;
       ov.innerHTML = `<div class="cl-wrap">${top('')}
         <div class="cl-card">${mascot('big dance happy')}<div class="cl-party" style="font-size:3rem">🎉</div><div class="cl-word">เก่งมากเลย!</div>${S.newSticker ? '<div class="cl-party">' + S.newSticker + '</div><p>ได้สติกเกอร์ใหม่!</p>' : ''}<p style="font-size:1.3rem">${S.rv ? 'จบเกมทบทวน' : S.fm ? 'จบเกมป้อนแครอท' : 'จบบทที่ ' + (S.li + 1)} ได้ ⭐ ${S.earned} ดวง</p></div>
-        <div class="cl-row">${next ? '<button class="cl-btn grn" id="clNextL">บทต่อไป ▶</button>' : ''}${S.fm || S.rv ? '<button class="cl-btn org" id="clAgain">' + (S.fm ? '🥕' : '🎈') + ' เล่นอีกครั้ง</button>' : ''}<button class="cl-btn pur" id="clList">เลือกบทเรียน</button></div></div>`;
+        <div class="cl-row">${next ? '<button class="cl-btn grn" id="clNextL">บทต่อไป ▶</button>' : ''}${S.fm || S.rv ? '<button class="cl-btn org" id="clAgain">' + (S.fm ? '🥕' : '🎮') + ' เล่นอีกครั้ง</button>' : ''}<button class="cl-btn pur" id="clList">เลือกบทเรียน</button></div></div>`;
       on('#clNextL', () => { S.li++; S.i = 0; S.earned = 0; S.view = 'learn'; render(); speakItem(); });
-      on('#clAgain', () => { if (S.fm) startFeed(); else if (S.rg === 'm') startMatch(S.room); else startReview(S.room); });
+      on('#clAgain', () => { if (S.fm) startFeed(); else GAMES[S.rg](S.room); });
       on('#clList', () => { S.view = S.rv ? 'rvmenu' : 'lessons'; render(); });
     }
   }
@@ -275,11 +305,76 @@
       else { addStars(2); S.earned += 2; S.view = 'done'; render(); say('เก่งที่สุดเลย! น้องอิ่มแล้วค่ะ', 'th-TH'); }
     }, 3200);
   }
-  function startReview(k) {
+  function startReview(k, g = 'b') {
     const pool = learned(k), all = ROOMS[k].items;
-    S.room = k; S.rv = true; S.rg = 'b'; S.fm = false; S.earned = 0; S.newSticker = null;
-    S.qs = shuffle(pool).slice(0, 6).map(t => ({ t, o: shuffle([t, ...shuffle(all.filter(a => a !== t)).slice(0, 4)]) }));
+    S.room = k; S.rv = true; S.rg = g; S.fm = false; S.earned = 0; S.newSticker = null;
+    S.qs = shuffle(pool).slice(0, 6).map(t => ({ t, o: shuffle([t, ...shuffle(all.filter(a => a !== t)).slice(0, g === 'l' ? 2 : 4)]) }));
     S.qi = 0; S.lock = false; S.view = 'quiz'; render();
+  }
+  const speakX = x => { if (x.seq) sayAll(x.seq); else say(x.say, ROOMS[S.room].lang); };
+  const GAMES = { b: k => startReview(k, 'b'), l: k => startReview(k, 'l'), m: k => startMatch(k), s: k => startSeq(k), c: k => startMem(k), t: k => startTrace(k) };
+  const begin = (k, g) => { S.room = k; S.rv = true; S.rg = g; S.fm = false; S.earned = 0; S.newSticker = null; S.lock = false; };
+  function finish(msg) { addStars(2); S.earned += 2; S.view = 'done'; render(); say(msg, 'th-TH'); }
+  /* เติมที่หายไป */
+  function startSeq(k) {
+    begin(k, 's'); const all = ROOMS[k].items;
+    S.sq = shuffle(learned(k)).slice(0, 5).map(p => { const ix = all.indexOf(p), st = Math.max(0, Math.min(ix - 1 - Math.floor(Math.random() * 2), all.length - 4)), win = all.slice(st, st + 4);
+      return { win, t: p, o: shuffle([p, ...shuffle(all.filter(a => !win.includes(a))).slice(0, 2)]) }; });
+    S.qi = 0; S.view = 'seq'; render(); say('ตัวไหนหายไปคะ', 'th-TH');
+  }
+  function seqTap(b, q) {
+    if (S.lock) return; const y = q.o[+b.dataset.j];
+    if (y !== q.t) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); react('oops', 1000); say('ลองอีกทีนะคะ', 'th-TH'); return; }
+    S.lock = true; b.classList.add('ok'); addStars(1); S.earned++; react('happy', 1500, 'jump');
+    const qq = ov.querySelector('.cl-seq .q'); if (qq) { qq.textContent = y.c; qq.classList.add('got'); }
+    speakX(y);
+    setTimeout(() => { S.lock = false; if (S.qi + 1 < S.sq.length) { S.qi++; render(); say('ตัวไหนหายไปคะ', 'th-TH'); } else finish('เก่งที่สุดเลย! เติมครบแล้วค่ะ'); }, 1600);
+  }
+  /* จับคู่ไพ่ความจำ */
+  function startMem(k) { begin(k, 'c'); S.mb = 0; nextMem(); }
+  function nextMem() {
+    const n = S.mb ? 4 : 3, pool = shuffle(learned(S.room)), rest = shuffle(ROOMS[S.room].items.filter(a => !pool.includes(a))), a = pool.concat(rest).slice(0, n);
+    S.mp = null; S.mm = { n, cards: shuffle(a.flatMap(x => [{ c: x.c, t: 'L', x }, { c: x.c, t: 'P', x }])), open: [], got: 0, lock: false }; S.view = 'mem'; render();
+  }
+  function paintMem() { ov.querySelectorAll('[data-i]').forEach(b => { const cd = S.mm.cards[+b.dataset.i]; b.className = cd.done ? 'ok' : cd.up ? 'up' : ''; b.textContent = cd.up || cd.done ? (cd.t === 'L' ? cd.c : pic(cd.x)) : '🐰'; }); }
+  function memTap(i) {
+    const m = S.mm, cd = m.cards[i]; if (m.lock || cd.up || cd.done) return;
+    cd.up = true; m.open.push(i); paintMem(); speakX(cd.x);
+    if (m.open.length < 2) return;
+    const [a, b] = m.open.map(j => m.cards[j]); m.open = [];
+    if (a.c === b.c) {
+      a.done = b.done = true; m.got++; addStars(1); S.earned++; react('happy', 900, 'jump'); paintMem();
+      if (m.got === m.n) { m.lock = true; setTimeout(() => { if (S.mb < 1) { S.mb++; nextMem(); } else finish('เก่งที่สุดเลย! จับคู่ครบแล้วค่ะ'); }, 1400); }
+    } else { m.lock = true; react('oops', 800); setTimeout(() => { a.up = b.up = false; m.lock = false; paintMem(); }, 1000); }
+  }
+  /* ลากตามรอยตัวอักษร */
+  function startTrace(k) { begin(k, 't'); S.tq = shuffle(learned(k)).slice(0, 3); S.qi = 0; S.view = 'trace'; render(); }
+  function nextTrace() { if (S.qi + 1 < S.tq.length) { S.qi++; render(); } else finish('เก่งที่สุดเลย! เขียนครบแล้วค่ะ'); }
+  function initTrace() {
+    const x = S.tq[S.qi], cv = $('#clCv'), card = cv.parentElement;
+    const size = Math.max(180, Math.floor(Math.min(card.clientWidth - 12, ov.clientHeight * 0.4, 420))), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = cv.style.height = size + 'px'; cv.width = cv.height = size * dpr;
+    const ctx = cv.getContext('2d'), txt = x.c, fs = size * (txt.length > 1 ? 0.6 : 0.82);
+    const draw = c => { c.font = '700 ' + fs + 'px Mali,"Noto Sans Thai",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, size / 2, size / 2 + fs * 0.04); };
+    const mk = document.createElement('canvas'); mk.width = mk.height = size; const mc = mk.getContext('2d'); draw(mc);
+    const d = mc.getImageData(0, 0, size, size).data, pts = [];
+    for (let yy = 4; yy < size; yy += 6) for (let xx = 4; xx < size; xx += 6) if (d[(yy * size + xx) * 4 + 3] > 128) pts.push({ x: xx, y: yy, c: false });
+    const R = size * 0.075; let covered = 0, last = null, done = false, inn = 0, out = 0, warned = false;
+    const inMask = (px, py) => { const xx = Math.round(px), yy = Math.round(py); return xx >= 0 && yy >= 0 && xx < size && yy < size && d[(yy * size + xx) * 4 + 3] > 128; };
+    const ghost = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size); ctx.fillStyle = 'rgba(90,143,255,.28)'; draw(ctx); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    ghost(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = R * 1.7; ctx.strokeStyle = '#ff65a5';
+    const mark = (px, py) => { if (inMask(px, py)) inn++; else out++; for (const p of pts) if (!p.c && (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py) <= R * R) { p.c = true; covered++; } };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * size / r.width, (e.clientY - r.top) * size / r.height]; };
+    const seg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (R / 2))); for (let i = 0; i <= n; i++) mark(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); };
+    cv.addEventListener('pointerdown', e => { if (done) return; cv.setPointerCapture(e.pointerId); last = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(last[0] + 0.1, last[1]); ctx.stroke(); mark(last[0], last[1]); });
+    cv.addEventListener('pointermove', e => {
+      if (!last || done) return; const q = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); seg(last, q); last = q;
+      if (pts.length && covered / pts.length >= 0.6 && out / (inn + out) > 0.5 && !warned) { warned = true; say('ลากให้อยู่ในตัวอักษรนะคะ กดลบใหม่ได้เลย', 'th-TH'); }
+      if (pts.length && covered / pts.length >= 0.6 && out / (inn + out) <= 0.5) { done = true; addStars(1); S.earned++; react('happy', 1500, 'jump'); speakX(x); setTimeout(nextTrace, 1700); }
+    });
+    const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    on('#clClr', () => { if (done) return; pts.forEach(p => p.c = false); covered = 0; inn = out = 0; warned = false; ghost(); });
+    say(x.seq ? x.seq[0][0] : x.say, ROOMS[S.room].lang);
   }
   function startMatch(k) { S.room = k; S.rv = true; S.rg = 'm'; S.fm = false; S.mb = 0; S.earned = 0; S.newSticker = null; nextBoard(); }
   function nextBoard() {

@@ -1,5 +1,5 @@
 /* ห้องเรียนน้องนิดา – โหมดเรียนรู้เต็มจอ */
-#classroom{position:fixed;inset:0;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;
+#classroom{position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;z-index:9000;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   background:transparent;color:var(--ink);
   padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);font-family:'Mali',system-ui,sans-serif}
 #classroom[hidden]{display:none}
@@ -110,3 +110,57 @@ body.in-class{overflow:hidden}
 .cl-conf{position:fixed;top:-3rem;z-index:9100;pointer-events:none;animation:clFall var(--dur) ease-in forwards}
 @keyframes clFall{to{transform:translate(var(--dx),110vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#clSky span,.cl-mission,.cl-door,.cl-gift,.cl-conf{animation:none!important}}
+
+/* ---- ปรับให้พอดีจอมือถือ (iPhone 12 ฯลฯ) ---- */
+#classroom *{min-width:0}
+#classroom,#classroom *{box-sizing:border-box}
+.cl-wrap{width:100%}
+.cl-bubble{overflow-wrap:anywhere}
+.cl-pick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cl-match{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cl-carrots{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cl-carrots button{padding:0;font-size:clamp(1.7rem,8.5vw,2.6rem)}
+.cl-balloons{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:430px),(max-height:720px){
+  #classroom{padding-left:10px;padding-right:10px}
+  .cl-wrap{gap:8px}
+  .cl-btn{min-height:56px;padding:8px 14px;font-size:1.05rem;border-radius:18px}
+  .cl-chip{padding:6px 12px;font-size:1rem}
+  .clb{width:64px;height:70px}.clb.sm{width:48px;height:53px}.clb.big{width:110px;height:121px}
+  .cl-bubble{padding:8px 12px;font-size:1.05rem}
+  .cl-doors{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .cl-door{padding:10px 4px;font-size:1.05rem;border-radius:22px}
+  .cl-door .ic{font-size:2.3rem}.cl-door small{font-size:.7rem}
+  .cl-door .pb{margin:6px 6px 0;height:8px}
+  .cl-mission{padding:10px 8px;border-radius:22px}.cl-mission b{font-size:1.35rem}.cl-mission span{font-size:.9rem}.cl-mission em{font-size:1.05rem}
+  .cl-lessons{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cl-lesson{min-height:72px}
+  .cl-card{padding:10px;border-radius:24px}
+  .cl-big{font-size:clamp(4rem,min(26vw,20vh),9rem)}
+  .cl-emoji{font-size:clamp(2.4rem,min(14vw,9vh),4rem)}.cl-emoji.md{font-size:2rem}.cl-emoji.sm{font-size:1.2rem}
+  .cl-word{font-size:1.5rem}.cl-sub{font-size:1.8rem}
+  .cl-pick{gap:8px}.cl-pick button{min-height:92px;border-radius:22px}
+  .cl-balloons{gap:10px 8px;padding:4px 0 24px}
+  .cl-balloons button{min-height:104px;font-size:2.3rem}
+  .cl-match{gap:8px}.cl-match>div{gap:8px}.cl-match button{min-height:66px;font-size:1.8rem;border-radius:18px}
+  .cl-carrots{gap:6px}.cl-carrots button{min-height:60px;border-radius:16px}
+  .cl-party{font-size:3rem}
+}
+
+/* เกมทบทวนแบบใหม่ */
+.cl-tabs{display:flex;gap:8px}
+.cl-tabs button{flex:1;font:inherit;font-weight:800;font-size:1rem;min-height:52px;border-radius:18px;border:3px solid #fff;background:#fff;color:var(--ink);cursor:pointer}
+.cl-tabs button.on{background:var(--b1);border-color:var(--b1);color:#fff}
+.cl-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cl-game{font:inherit;font-weight:800;font-size:1.1rem;color:var(--ink);background:#fff;border:0;border-radius:22px;min-height:76px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;touch-action:manipulation}
+.cl-game span{font-size:2rem}.cl-game:disabled{opacity:.4}
+.cl-seq{display:flex;gap:10px;justify-content:center;align-items:center;font-size:clamp(2.4rem,13vw,4rem);font-weight:800}
+.cl-seq span{min-width:1.3em;text-align:center}
+.cl-seq .q{background:#ffe08a;border-radius:16px;padding:0 .25em;color:#b05b00}
+.cl-seq .q.got{background:#bff3dc;color:var(--ink)}
+.cl-mem{display:grid;gap:10px;flex:1;align-content:start}
+.cl-mem.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.cl-mem.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cl-mem button{font:inherit;font-weight:800;font-size:clamp(1.3rem,7vw,2.4rem);min-height:100px;border:4px solid #fff;border-radius:20px;background:linear-gradient(135deg,#ffd1e6,#cfe0ff);color:var(--ink);cursor:pointer;padding:2px;touch-action:manipulation}
+.cl-mem button.up{background:#fff}.cl-mem button.ok{background:#bff3dc;border-color:var(--b3);opacity:.8}
+#clCv{display:block;margin:0 auto;touch-action:none;border-radius:20px;background:#fff}
+@media (max-width:430px),(max-height:720px){.cl-mem{gap:8px}.cl-mem button{min-height:82px}.cl-game{min-height:64px;font-size:1rem}.cl-game span{font-size:1.7rem}.cl-tabs button{min-height:46px;font-size:.9rem}}
