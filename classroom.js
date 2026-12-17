@@ -244,10 +244,11 @@
       on('#clBack', () => { S.view = 'rvmenu'; render(); });
       ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => memTap(+b.dataset.i)); paintMem();
     } else if (S.view === 'trace') {
-      ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">◀ ทบทวน</button>')}
+      ov.innerHTML = `<div class="cl-wrap">${top('<button class="cl-btn soft" id="clBack">◀ ทบทวน</button>', mascot('sm'))}
         <div class="cl-bar"><div style="width:${S.qi / S.tq.length * 100}%"></div></div>
-        ${bunny('ลากนิ้วตามตัวอักษรให้เต็มนะคะ')}
-        <div class="cl-card" style="padding:6px"><canvas id="clCv"></canvas></div>
+        <div class="cl-hint" style="text-align:center">ลากนิ้วทับตัวอักษรสีฟ้าให้เต็มนะคะ</div>
+        <div class="cl-card" style="padding:6px;min-height:0"><canvas id="clCv"></canvas></div>
+        <div class="cl-bar" style="height:12px"><div id="clTp" style="width:0;background:var(--b3)"></div></div>
         <div class="cl-row"><button class="cl-btn org" id="clClr">🧽 ลบใหม่</button><button class="cl-btn soft" id="clSkip">ข้าม ▶</button></div></div>`;
       on('#clBack', () => { S.view = 'rvmenu'; render(); });
       on('#clSkip', () => nextTrace()); initTrace();
@@ -351,29 +352,44 @@
   function startTrace(k) { begin(k, 't'); S.tq = shuffle(learned(k)).slice(0, 3); S.qi = 0; S.view = 'trace'; render(); }
   function nextTrace() { if (S.qi + 1 < S.tq.length) { S.qi++; render(); } else finish('เก่งที่สุดเลย! เขียนครบแล้วค่ะ'); }
   function initTrace() {
-    const x = S.tq[S.qi], cv = $('#clCv'), card = cv.parentElement;
-    const size = Math.max(180, Math.floor(Math.min(card.clientWidth - 12, ov.clientHeight * 0.4, 420))), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const x = S.tq[S.qi], cv = $('#clCv'), card = cv.parentElement, txt = x.c;
+    const myQ = S.qi;
+    cv.style.width = cv.style.height = '1px';
+    const size = Math.max(200, Math.floor(Math.min(card.clientWidth - 12, card.clientHeight - 12, 560))), dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.style.width = cv.style.height = size + 'px'; cv.width = cv.height = size * dpr;
-    const ctx = cv.getContext('2d'), txt = x.c, fs = size * (txt.length > 1 ? 0.6 : 0.82);
-    const draw = c => { c.font = '700 ' + fs + 'px Mali,"Noto Sans Thai",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, size / 2, size / 2 + fs * 0.04); };
-    const mk = document.createElement('canvas'); mk.width = mk.height = size; const mc = mk.getContext('2d'); draw(mc);
+    const ctx = cv.getContext('2d'), font = px => '700 ' + px + 'px Mali,"Noto Sans Thai",sans-serif';
+    /* ขยายตัวอักษรให้เต็มช่อง (วัดขอบจริงของตัวอักษร) */
+    const m0 = document.createElement('canvas').getContext('2d'); m0.font = font(100);
+    const tm = m0.measureText(txt), bw = tm.actualBoundingBoxLeft + tm.actualBoundingBoxRight, bh = tm.actualBoundingBoxAscent + tm.actualBoundingBoxDescent;
+    const k = bw > 0 && bh > 0 ? Math.min(size * 0.9 / bw, size * 0.9 / bh) : size * 0.008, fs = 100 * k;
+    const px0 = (size - bw * k) / 2 + tm.actualBoundingBoxLeft * k, py0 = (size - bh * k) / 2 + tm.actualBoundingBoxAscent * k;
+    const draw = (c, stroke) => { c.font = font(fs); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; if (stroke) c.strokeText(txt, px0, py0); c.fillText(txt, px0, py0); };
+    const R = size * 0.08; /* รัศมีแปรง = พื้นที่ที่ถือว่าลากแล้ว (สีชมพูที่เห็นคือส่วนที่นับจริง) */
+    const mk = document.createElement('canvas'); mk.width = mk.height = size; const mc = mk.getContext('2d'); mc.fillStyle = '#000'; draw(mc);
     const d = mc.getImageData(0, 0, size, size).data, pts = [];
-    for (let yy = 4; yy < size; yy += 6) for (let xx = 4; xx < size; xx += 6) if (d[(yy * size + xx) * 4 + 3] > 128) pts.push({ x: xx, y: yy, c: false });
-    const R = size * 0.075; let covered = 0, last = null, done = false, inn = 0, out = 0, warned = false;
-    const inMask = (px, py) => { const xx = Math.round(px), yy = Math.round(py); return xx >= 0 && yy >= 0 && xx < size && yy < size && d[(yy * size + xx) * 4 + 3] > 128; };
-    const ghost = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size); ctx.fillStyle = 'rgba(90,143,255,.28)'; draw(ctx); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    ghost(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = R * 1.7; ctx.strokeStyle = '#ff65a5';
-    const mark = (px, py) => { if (inMask(px, py)) inn++; else out++; for (const p of pts) if (!p.c && (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py) <= R * R) { p.c = true; covered++; } };
+    for (let yy = 3; yy < size; yy += 6) for (let xx = 3; xx < size; xx += 6) if (d[(yy * size + xx) * 4 + 3] > 128) pts.push({ x: xx, y: yy, c: false });
+    const tk = document.createElement('canvas'); tk.width = tk.height = size; const tc = tk.getContext('2d'); tc.fillStyle = tc.strokeStyle = '#000'; tc.lineJoin = 'round'; tc.lineWidth = R * 1.1; draw(tc, true);
+    const td = tc.getImageData(0, 0, size, size).data;
+    const inTol = (px, py) => { const xx = Math.round(px), yy = Math.round(py); return xx >= 0 && yy >= 0 && xx < size && yy < size && td[(yy * size + xx) * 4 + 3] > 128; };
+    const NEED = 0.94; let covered = 0, last = null, done = false, inn = 0, out = 0, warned = false;
+    const dots = col => { ctx.fillStyle = col; pts.forEach(p => { if (col === '#ff65a5' || !p.c) { ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.fill(); } }); };
+    const ghost = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size); ctx.fillStyle = 'rgba(90,143,255,.35)'; draw(ctx); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = R * 2; ctx.strokeStyle = '#ff65a5'; };
+    ghost();
+    const meter = () => { const m = $('#clTp'); if (m) m.style.width = Math.min(100, covered / Math.max(1, pts.length) / NEED * 100) + '%'; };
+    const mark = (px, py) => { if (inTol(px, py)) inn++; else out++; for (const p of pts) if (!p.c && (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py) <= R * R) { p.c = true; covered++; } };
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * size / r.width, (e.clientY - r.top) * size / r.height]; };
     const seg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (R / 2))); for (let i = 0; i <= n; i++) mark(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); };
+    const check = () => {
+      meter(); const frac = covered / Math.max(1, pts.length);
+      if (frac >= 0.8 && !done) dots('#ff9e2c');
+      if (frac < NEED || done) return;
+      if (out / (inn + out) > 0.25) { if (!warned) { warned = true; say('ลากให้อยู่ในตัวอักษรนะคะ กดลบใหม่ได้เลย', 'th-TH'); } return; }
+      done = true; dots('#ff65a5'); addStars(1); S.earned++; react('happy', 1500, 'jump'); speakX(x); setTimeout(() => { if (S.view === 'trace' && S.qi === myQ) nextTrace(); }, 2000);
+    };
     cv.addEventListener('pointerdown', e => { if (done) return; cv.setPointerCapture(e.pointerId); last = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(last[0] + 0.1, last[1]); ctx.stroke(); mark(last[0], last[1]); });
-    cv.addEventListener('pointermove', e => {
-      if (!last || done) return; const q = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); seg(last, q); last = q;
-      if (pts.length && covered / pts.length >= 0.6 && out / (inn + out) > 0.5 && !warned) { warned = true; say('ลากให้อยู่ในตัวอักษรนะคะ กดลบใหม่ได้เลย', 'th-TH'); }
-      if (pts.length && covered / pts.length >= 0.6 && out / (inn + out) <= 0.5) { done = true; addStars(1); S.earned++; react('happy', 1500, 'jump'); speakX(x); setTimeout(nextTrace, 1700); }
-    });
-    const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    on('#clClr', () => { if (done) return; pts.forEach(p => p.c = false); covered = 0; inn = out = 0; warned = false; ghost(); });
+    cv.addEventListener('pointermove', e => { if (!last || done) return; const q = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); seg(last, q); last = q; check(); });
+    const up = () => { last = null; if (!done) check(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    on('#clClr', () => { if (done) return; pts.forEach(p => p.c = false); covered = 0; inn = out = 0; warned = false; ghost(); meter(); });
     say(x.seq ? x.seq[0][0] : x.say, ROOMS[S.room].lang);
   }
   function startMatch(k) { S.room = k; S.rv = true; S.rg = 'm'; S.fm = false; S.mb = 0; S.earned = 0; S.newSticker = null; nextBoard(); }
